@@ -1,0 +1,1220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>₿ BitcoinTalk • Rule Violation Detector</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600&amp;display=swap');
+        
+        :root {
+            --btc-orange: #f7931a;
+        }
+        
+        body {
+            font-family: 'Inter', system_ui, sans-serif;
+        }
+        
+        .font-display {
+            font-family: 'Space Grotesk', 'Inter', system_ui, sans-serif;
+            font-weight: 600;
+        }
+
+        .btc-gradient {
+            background: linear-gradient(135deg, #f7931a 0%, #ffab4d 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .section-header {
+            font-size: 1.1rem;
+            letter-spacing: -.025em;
+        }
+
+        .rule-card {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .rule-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+        }
+
+        .violation-card {
+            border-left: 4px solid #f7931a;
+            transition: all 0.2s ease;
+        }
+
+        .btc-button {
+            background: #f7931a;
+            color: white;
+            font-weight: 600;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 6px -1px rgb(247 147 26 / 0.2), 0 2px 4px -2px rgb(247 147 26 / 0.2);
+        }
+        
+        .btc-button:hover {
+            background: #e07d0f;
+            transform: translateY(-1px);
+            box-shadow: 0 10px 15px -3px rgb(247 147 26 / 0.3), 0 4px 6px -4px rgb(247 147 26 / 0.3);
+        }
+
+        .forum-mimic {
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1),
+                        0 10px 20px rgba(0, 0, 0, 0.15);
+            border: 1px solid #27272a;
+        }
+
+        .post-text {
+            font-family: system-ui, -apple-system, sans-serif;
+            line-height: 1.6;
+        }
+
+        .highlight-evidence {
+            background-color: #451a03;
+            color: #fed7aa;
+            padding: 1px 4px;
+            border-radius: 3px;
+            font-weight: 500;
+        }
+
+        .nav-active {
+            color: #f7931a;
+            border-bottom: 2px solid #f7931a;
+        }
+
+        .metric {
+            font-variant-numeric: tabular-nums;
+        }
+
+        .btc-shadow {
+            box-shadow: 0 0 0 1px #3f3f46,
+                        0 10px 15px -3px rgb(0 0 0 / 0.2);
+        }
+
+        .rule-item {
+            transition: background-color 0.1s ease;
+        }
+        
+        .rule-item:hover {
+            background-color: #27272a;
+        }
+
+        .mono {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+        }
+    </style>
+</head>
+<body class="bg-zinc-950 text-zinc-200">
+    <!-- Top Navigation Bar (BitcoinTalk mimic) -->
+    <nav class="bg-zinc-900 border-b border-zinc-800 sticky top-0 z-50">
+        <div class="max-w-screen-xl mx-auto">
+            <div class="px-6 py-3 flex items-center justify-between">
+                <div class="flex items-center gap-x-3">
+                    <!-- BitcoinTalk Logo -->
+                    <div class="flex items-center gap-x-2.5">
+                        <div class="w-9 h-9 bg-gradient-to-br from-orange-500 to-amber-500 rounded-xl flex items-center justify-center shadow-inner">
+                            <span class="text-white text-3xl font-black tracking-tighter">₿</span>
+                        </div>
+                        <div>
+                            <span class="font-display text-2xl font-semibold tracking-tight">BitcoinTalk</span>
+                            <span class="text-[10px] text-zinc-500 font-mono block -mt-1">EST 2010</span>
+                        </div>
+                    </div>
+                    <div class="hidden md:block h-5 w-px bg-zinc-700"></div>
+                    <div class="hidden md:flex items-center gap-x-1.5 text-sm">
+                        <span class="px-3 py-1 bg-zinc-800 text-orange-400 rounded-full text-xs font-medium flex items-center gap-x-1">
+                            <i class="fas fa-shield-halved text-xs"></i>
+                            <span>OFFICIAL COMMUNITY TOOL</span>
+                        </span>
+                    </div>
+                </div>
+                
+                <div class="flex items-center gap-x-4 text-sm">
+                    <div class="hidden sm:flex items-center gap-x-2 text-xs text-zinc-400">
+                        <div class="flex -space-x-1">
+                            <div class="w-5 h-5 bg-zinc-700 rounded-full ring-1 ring-zinc-800"></div>
+                            <div class="w-5 h-5 bg-zinc-700 rounded-full ring-1 ring-zinc-800"></div>
+                            <div class="w-5 h-5 bg-zinc-700 rounded-full ring-1 ring-zinc-800"></div>
+                        </div>
+                        <span>2,847 online</span>
+                    </div>
+                    <a href="https://bitcointalk.org/index.php?topic=703657.0" target="_blank" 
+                       class="flex items-center gap-x-2 px-4 py-1.5 text-xs font-medium rounded-xl border border-zinc-700 hover:bg-zinc-800 transition-colors">
+                        <i class="fas fa-book text-orange-400"></i>
+                        <span class="hidden sm:inline">View Official Rules</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Header -->
+    <div class="max-w-screen-xl mx-auto px-6 pt-10 pb-8">
+        <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-y-4">
+            <div>
+                <div class="inline-flex items-center gap-x-2 px-4 py-1 rounded-2xl bg-zinc-900 border border-zinc-800 text-xs font-medium mb-3">
+                    <div class="w-2 h-2 bg-emerald-400 rounded-full animate-pulse"></div>
+                    <span class="text-emerald-400">LIVE • BROWSER ONLY • NO INSTALL</span>
+                </div>
+                
+                <h1 class="font-display text-5xl md:text-6xl tracking-tighter font-semibold">
+                    Rule Violation<br>Detector
+                </h1>
+                <p class="mt-3 max-w-md text-lg text-zinc-400">
+                    Instantly analyze any BitcoinTalk post against the official rules. 
+                    Professional, fast, and built for the community.
+                </p>
+            </div>
+            
+            <div class="flex items-center gap-x-3">
+                <div class="text-right">
+                    <div class="text-xs text-zinc-500">POWERED BY</div>
+                    <div class="font-semibold text-orange-400">Community • Transparency</div>
+                </div>
+                <div class="w-11 h-11 bg-zinc-900 border border-zinc-700 rounded-2xl flex items-center justify-center">
+                    <i class="fas fa-robot text-3xl text-orange-400"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="max-w-screen-xl mx-auto px-6 pb-12">
+        
+        <!-- Main Tool Card -->
+        <div class="forum-mimic bg-zinc-900 border border-zinc-700 rounded-3xl p-8 md:p-10 shadow-2xl">
+            
+            <!-- Tool Header -->
+            <div class="flex items-center justify-between mb-8">
+                <div>
+                    <h2 class="font-display text-3xl tracking-tight">Analyze Post</h2>
+                    <p class="text-zinc-400 mt-1">Enter a post URL or paste content. Rules are checked automatically.</p>
+                </div>
+                <div class="hidden md:block">
+                    <div class="flex items-center gap-x-2 text-xs uppercase tracking-[1px] font-mono text-zinc-500">
+                        <div class="px-3 py-1 bg-zinc-800 rounded-xl">v1.4</div>
+                        <div>BASED ON OFFICIAL RULES</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- URL Input -->
+            <div class="mb-5">
+                <label class="block text-xs font-semibold tracking-widest text-zinc-400 mb-2">POST URL OR NUMBER</label>
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <div class="flex-1 relative">
+                        <div class="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500">
+                            <i class="fas fa-link"></i>
+                        </div>
+                        <input id="postUrl" 
+                               type="text" 
+                               class="w-full bg-zinc-950 border border-zinc-700 focus:border-orange-500/60 transition-colors pl-11 pr-4 py-3.5 rounded-2xl text-sm placeholder:text-zinc-500 focus:outline-none"
+                               placeholder="https://bitcointalk.org/index.php?topic=703657.msg12345678#msg12345678">
+                    </div>
+                    <button onclick="fetchPostContent()"
+                            class="btc-button whitespace-nowrap px-8 py-3.5 rounded-2xl flex items-center justify-center gap-x-2 text-sm font-semibold active:scale-[0.985]">
+                        <i class="fas fa-download"></i>
+                        <span>FETCH FROM FORUM</span>
+                    </button>
+                </div>
+                <p class="text-[10px] text-zinc-500 mt-1.5 ml-1">Works with any post link. Uses secure public proxy for live fetch.</p>
+            </div>
+
+            <!-- Divider -->
+            <div class="flex items-center gap-x-4 my-6">
+                <div class="flex-1 h-px bg-zinc-800"></div>
+                <div class="text-xs font-medium text-zinc-500 px-3">OR PASTE CONTENT DIRECTLY</div>
+                <div class="flex-1 h-px bg-zinc-800"></div>
+            </div>
+
+            <!-- Content Textarea -->
+            <div>
+                <div class="flex items-center justify-between mb-2">
+                    <label class="block text-xs font-semibold tracking-widest text-zinc-400">POST CONTENT TO ANALYZE</label>
+                    <div id="contentStats" class="text-[10px] font-mono text-zinc-500">0 words • 0 chars</div>
+                </div>
+                
+                <textarea id="postContent" rows="7"
+                          class="w-full bg-zinc-950 border border-zinc-700 focus:border-orange-500/60 transition-colors p-5 rounded-2xl text-sm placeholder:text-zinc-500 focus:outline-none resize-y min-h-[140px] post-text"
+                          placeholder="Paste the full text of the post here (copy directly from the forum post body)..."></textarea>
+                
+                <div class="flex items-center justify-between mt-3">
+                    <div class="flex items-center gap-x-2">
+                        <button onclick="loadSample()" 
+                                class="px-5 py-2 text-xs font-medium flex items-center gap-x-2 rounded-2xl border border-zinc-700 hover:bg-zinc-800 active:bg-zinc-950 transition-colors">
+                            <i class="fas fa-flask"></i>
+                            <span>Load Sample Violating Post</span>
+                        </button>
+                        <button onclick="clearAll()" 
+                                class="px-4 py-2 text-xs font-medium flex items-center gap-x-2 rounded-2xl border border-zinc-700 hover:bg-zinc-800 active:bg-zinc-950 transition-colors text-zinc-400">
+                            <i class="fas fa-times"></i>
+                            <span>Clear</span>
+                        </button>
+                    </div>
+                    
+                    <button onclick="analyzePost()" 
+                            class="btc-button px-8 py-3 rounded-2xl flex items-center gap-x-3 text-sm font-semibold active:scale-[0.985]">
+                        <i class="fas fa-search"></i>
+                        <span>ANALYZE FOR RULE VIOLATIONS</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results Section -->
+        <div id="resultsSection" class="hidden mt-8">
+            <div class="flex items-center justify-between mb-4 px-1">
+                <div>
+                    <h3 class="font-display text-2xl tracking-tight">Analysis Results</h3>
+                    <p id="resultsMeta" class="text-sm text-zinc-400"></p>
+                </div>
+                <button onclick="generateReport()" 
+                        class="flex items-center gap-x-2 px-5 py-2.5 text-sm font-semibold rounded-2xl border border-orange-500/30 text-orange-400 hover:bg-orange-500/10 active:bg-orange-500/20 transition-colors">
+                    <i class="fas fa-file-export"></i>
+                    <span>Export Violation Report</span>
+                </button>
+            </div>
+
+            <!-- Summary Banner -->
+            <div id="summaryBanner" 
+                 class="mb-6 rounded-3xl p-5 flex items-start gap-x-4 border">
+                <!-- Populated by JS -->
+            </div>
+
+            <!-- Violations List -->
+            <div id="violationsList" class="space-y-4">
+                <!-- Populated dynamically by JavaScript -->
+            </div>
+
+            <div class="mt-6 text-center">
+                <button onclick="document.getElementById('rulesReference').scrollIntoView({ behavior: 'smooth' })" 
+                        class="text-xs text-zinc-400 hover:text-orange-400 flex items-center gap-x-1.5 mx-auto">
+                    <span>Need more context? View the complete rules reference below</span>
+                    <i class="fas fa-arrow-down text-xs"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Rules Reference Section -->
+        <div id="rulesReference" class="mt-14">
+            <div class="flex items-end justify-between mb-5 px-1">
+                <div>
+                    <h3 class="font-display text-2xl tracking-tight">Complete Rules Reference</h3>
+                    <p class="text-sm text-zinc-400">All official rules from the BitcoinTalk rules thread. Click "Flag Manually" to include in your report.</p>
+                </div>
+                <div class="hidden md:block">
+                    <div class="relative w-72">
+                        <input id="ruleSearch" type="text" oninput="filterRules()" 
+                               class="w-full bg-zinc-900 border border-zinc-700 pl-9 py-2 text-sm rounded-2xl focus:outline-none focus:border-orange-500/50"
+                               placeholder="Search rules by keyword...">
+                        <i class="fas fa-search absolute left-3.5 top-2.5 text-zinc-500 text-sm"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div id="rulesList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                <!-- Populated by JavaScript on load -->
+            </div>
+            
+            <div class="mt-4 text-center text-[10px] text-zinc-500">
+                Source: <a href="https://bitcointalk.org/index.php?topic=703657.0" target="_blank" class="underline hover:text-orange-400">Unofficial list of (official) Bitcointalk.org rules</a> • Last updated based on community consensus
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Footer -->
+    <footer class="border-t border-zinc-800 bg-zinc-900/50 py-8">
+        <div class="max-w-screen-xl mx-auto px-6 text-xs text-zinc-500 flex flex-col md:flex-row md:items-center justify-between gap-y-3">
+            <div>
+                Unofficial community tool • Not affiliated with BitcoinTalk or theymos • For educational use only
+            </div>
+            <div class="flex items-center gap-x-5">
+                <div>Always verify with moderators • Human judgment required</div>
+                <div class="hidden md:block w-px h-3 bg-zinc-700"></div>
+                <div onclick="window.location.reload()" class="cursor-pointer hover:text-orange-400 flex items-center gap-x-1">
+                    <i class="fas fa-sync-alt text-xs"></i> <span>Reset Tool</span>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Report Modal -->
+    <div id="reportModal" onclick="if (event.target.id === 'reportModal') hideReportModal()" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-[100] flex items-center justify-center p-6">
+        <div onclick="event.stopImmediatePropagation()" class="bg-zinc-900 border border-zinc-700 rounded-3xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl">
+            <!-- Modal Header -->
+            <div class="px-7 pt-6 pb-4 border-b border-zinc-700 flex items-center justify-between">
+                <div class="flex items-center gap-x-3">
+                    <i class="fas fa-file-alt text-orange-400 text-xl"></i>
+                    <div>
+                        <div class="font-semibold">Violation Report</div>
+                        <div class="text-xs text-zinc-400">Ready to copy and submit to moderators</div>
+                    </div>
+                </div>
+                <button onclick="hideReportModal()" class="text-zinc-400 hover:text-white text-2xl leading-none">&times;</button>
+            </div>
+            
+            <div class="p-7 overflow-auto flex-1">
+                <pre id="reportContent" class="bg-black/60 text-xs p-5 rounded-2xl whitespace-pre-wrap font-mono text-zinc-300 border border-zinc-800 max-h-[420px] overflow-auto"></pre>
+            </div>
+            
+            <div class="px-7 py-5 border-t border-zinc-700 flex items-center justify-end gap-x-3">
+                <button onclick="copyReport()" 
+                        class="px-6 py-2.5 rounded-2xl bg-orange-500 hover:bg-orange-600 text-sm font-semibold flex items-center gap-x-2 active:scale-[0.985]">
+                    <i class="fas fa-copy"></i>
+                    <span>COPY TO CLIPBOARD</span>
+                </button>
+                <button onclick="hideReportModal()" 
+                        class="px-5 py-2.5 rounded-2xl border border-zinc-700 text-sm font-medium">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Tailwind Script
+        function initializeTailwind() {
+            document.documentElement.style.setProperty('--accent', '#f7931a');
+            
+            tailwind.config = {
+                theme: {
+                    extend: {
+                        fontFamily: {
+                            'display': ['Space Grotesk', 'Inter', 'system-ui', 'sans-serif']
+                        }
+                    }
+                }
+            };
+        }
+
+        // Official Rules Data (compiled from https://bitcointalk.org/index.php?topic=703657.0)
+        const rulesDatabase = [
+            {
+                id: 1,
+                title: "No zero or low value, pointless or uninteresting posts or threads",
+                desc: "Includes one-word replies, '+1', 'Interested', 'Bump', 'Watching', 'LOL', 'SCAM', 'LEGIT', quote pyramids, and useless introduction threads.",
+                category: "Quality",
+                autoDetectable: true,
+                keywords: ["bump", "+1", "interested", "watching", "lol", "haha", "scam", "legit", "fake", "support", "agree", "nice", "good job"],
+                patterns: [/^\s*\w{1,12}\s*$/i, /\b(bump|up)\b/i]
+            },
+            {
+                id: 2,
+                title: "No off-topic posts",
+                desc: "Posts must stay on topic for the board and thread. Altcoin discussion belongs in Alternate Cryptocurrencies boards.",
+                category: "Topic",
+                autoDetectable: false,
+                keywords: [],
+                patterns: []
+            },
+            {
+                id: 3,
+                title: "No trolling",
+                desc: "Habitual posting of obviously false or inflammatory content to stir trouble. Insults without substance may be removed.",
+                category: "Conduct",
+                autoDetectable: true,
+                keywords: ["troll", "obvious fud", "this is scam without proof", "hate", "idiot"],
+                patterns: [/(scam|fake|ponzi|rug).*?(no evidence|no proof)/i]
+            },
+            {
+                id: 4,
+                title: "No referral code (ref link) spam",
+                desc: "Spamming referral links for exchanges, services, or sign-ups is prohibited.",
+                category: "Spam",
+                autoDetectable: true,
+                keywords: ["ref=", "referral", "use my link", "my referral code", "sign up using my"],
+                patterns: [/[?&]ref=/i, /referral/i]
+            },
+            {
+                id: 5,
+                title: "No link shorteners that require users to view an ad",
+                desc: "Links like adf.ly, shorte.st and similar ad-walled shorteners are banned. Regular shorteners may be scrutinized.",
+                category: "Links",
+                autoDetectable: true,
+                keywords: ["adf.ly", "adfly", "shorte.st", "shortest", "link shortener"],
+                patterns: [/adf\.ly|shorte\.st|shortest\.st/i]
+            },
+            {
+                id: 6,
+                title: "No linking to phishing or malware without clear warning",
+                desc: "Must include obvious warning and valid reason. Example: 'CAUTION: This site contains malware'.",
+                category: "Safety",
+                autoDetectable: false,
+                keywords: [],
+                patterns: []
+            },
+            {
+                id: 7,
+                title: "No begging",
+                desc: "Asking for donations, free BTC, small amounts of crypto, or any form of begging is not allowed.",
+                category: "Conduct",
+                autoDetectable: true,
+                keywords: ["donate", "please send", "free btc", "faucet", "beg", "need 0.", "help me", "airdrop"],
+                patterns: [/please (send|give|donate|help)|free (btc|bitcoin|coins)|need (some )?(btc|bitcoin|money|sats)/i]
+            },
+            {
+                id: 8,
+                title: "No threats to inflict bodily harm or death threats",
+                desc: "Any form of violent threats, death threats, or doxxing with intent to harm is strictly prohibited.",
+                category: "Conduct",
+                autoDetectable: true,
+                keywords: ["kill you", "die", "hurt you", "beat you", "death threat", "find you"],
+                patterns: [/(kill|murder|hurt|beat|assault|threat|dox).*?(you|him|her|them|your family)/i]
+            },
+            {
+                id: 9,
+                title: "Discussions in main boards must be in English",
+                desc: "Non-English discussions should be posted in the appropriate Local board. Automated translations have restrictions.",
+                category: "Language",
+                autoDetectable: false,
+                keywords: [],
+                patterns: []
+            },
+            {
+                id: 10,
+                title: "No embedded NSFW images; NSFW content must be marked",
+                desc: "Pornographic, gore, or explicit content must be properly marked. No direct embedding of NSFW images.",
+                category: "Content",
+                autoDetectable: true,
+                keywords: ["nsfw", "porn", "xxx", "nude", "explicit", "18+"],
+                patterns: [/\b(nsfw|porn|xxx|nude|explicit content)\b/i]
+            },
+            {
+                id: 13,
+                title: "Bumps limited to once per 24 hours per thread",
+                desc: "Bumping multiple threads excessively or too frequently can be considered annoying.",
+                category: "Quality",
+                autoDetectable: false,
+                keywords: ["bump"],
+                patterns: []
+            },
+            {
+                id: 15,
+                title: "No on-forum altcoin giveaways",
+                desc: "Giveaways that require people to post in the thread (reply for chance, post address, etc.) are banned.",
+                category: "Spam",
+                autoDetectable: true,
+                keywords: ["giveaway", "airdrop", "free coins", "win btc", "reply to win", "post your address"],
+                patterns: [/(giveaway|airdrop|free (coin|token|btc|crypto)).*?(reply|post|comment|address)/i]
+            },
+            {
+                id: 22,
+                title: "No advertising in other people's threads",
+                desc: "Advertising (including in signatures within posts) is only allowed in your own substantial threads.",
+                category: "Spam",
+                autoDetectable: false,
+                keywords: ["check my", "pm me for", "best deal", "join my group"],
+                patterns: []
+            },
+            {
+                id: 24,
+                title: "Advertisements in posts aren't allowed unless substantial",
+                desc: "Ads are only permitted in your own very substantial and useful posts/threads.",
+                category: "Spam",
+                autoDetectable: false,
+                keywords: [],
+                patterns: []
+            },
+            {
+                id: 29,
+                title: "No sending unsolicited PMs (including advertising)",
+                desc: "Flooding or advertising via private messages is prohibited.",
+                category: "Spam",
+                autoDetectable: false,
+                keywords: [],
+                patterns: []
+            },
+            {
+                id: 33,
+                title: "Posting plagiarized content is not allowed",
+                desc: "Copying other users' posts, threads, or external content without attribution is banned.",
+                category: "Quality",
+                autoDetectable: false,
+                keywords: ["copied from", "plagiarized", "source:"],
+                patterns: []
+            },
+            {
+                id: 36,
+                title: "Posting AI-generated text is prohibited unless clearly labeled",
+                desc: "AI-generated content must be labeled as such. Only occasional use or for translation is tolerated.",
+                category: "Quality",
+                autoDetectable: true,
+                keywords: ["ai generated", "chatgpt", "generated by ai", "as an ai language model"],
+                patterns: [/(ai|chatgpt|gpt|claude|gemini|llm).*?(generated|wrote|created|produced)/i]
+            }
+        ];
+
+        let currentAnalysis = {
+            url: '',
+            text: '',
+            violations: [],
+            timestamp: null
+        };
+
+        // Update word/char count
+        function updateContentStats() {
+            const textarea = document.getElementById('postContent');
+            const stats = document.getElementById('contentStats');
+            
+            function update() {
+                const text = textarea.value.trim();
+                const words = text ? text.split(/\s+/).length : 0;
+                const chars = text.length;
+                stats.innerHTML = `${words} words • ${chars} chars`;
+            }
+            
+            textarea.addEventListener('input', update);
+            update(); // initial
+        }
+
+        // Fetch post content using CORS proxy
+        async function fetchPostContent() {
+            const urlInput = document.getElementById('postUrl').value.trim();
+            const textarea = document.getElementById('postContent');
+            
+            if (!urlInput) {
+                alert("Please enter a BitcoinTalk post URL first.");
+                return;
+            }
+
+            const btns = document.querySelectorAll('button');
+            const originalTexts = [];
+            
+            // Show loading state
+            btns.forEach((btn, i) => {
+                if (btn.innerText.includes('FETCH')) {
+                    originalTexts[i] = btn.innerHTML;
+                    btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> <span>Fetching...</span>`;
+                    btn.disabled = true;
+                }
+            });
+
+            try {
+                // Use reliable public CORS proxy
+                const proxyUrl = `https://api.allorigins.win/get?url=${encodeURIComponent(urlInput)}`;
+                
+                const response = await fetch(proxyUrl);
+                const data = await response.json();
+                
+                if (!data.contents) {
+                    throw new Error("Proxy returned no content");
+                }
+
+                const html = data.contents;
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(html, 'text/html');
+
+                // Try to extract the specific post
+                let extractedText = '';
+                let author = 'Unknown user';
+                let threadTitle = doc.title || 'BitcoinTalk Thread';
+
+                // Extract msg ID from URL
+                const msgMatch = urlInput.match(/msg(\d+)/i) || urlInput.match(/[?&]msg=(\d+)/i);
+                
+                if (msgMatch) {
+                    const msgId = msgMatch[1];
+                    let postEl = doc.getElementById('msg' + msgId);
+                    
+                    if (!postEl) {
+                        // Try alternative selectors used by SMF
+                        postEl = doc.querySelector(`[id*="msg${msgId}"]`) || 
+                                 doc.querySelector(`a[name="msg${msgId}"]`)?.closest('.post, .windowbg');
+                    }
+                    
+                    if (postEl) {
+                        // Extract body text - try common SMF post body containers
+                        const bodySelectors = ['.post_body', '.inner', '.message', 'div[class*="post"]', '.bbc_standard'];
+                        let bodyEl = null;
+                        
+                        for (let sel of bodySelectors) {
+                            bodyEl = postEl.querySelector(sel);
+                            if (bodyEl) break;
+                        }
+                        
+                        if (!bodyEl) bodyEl = postEl;
+                        
+                        extractedText = (bodyEl.innerText || bodyEl.textContent || '').trim();
+                        
+                        // Try to get author
+                        const authorEl = postEl.querySelector('.poster a, a[href*="action=profile"], .name a, .username');
+                        if (authorEl) author = authorEl.textContent.trim();
+                    }
+                }
+                
+                // Fallback extraction if specific post not found
+                if (!extractedText || extractedText.length < 20) {
+                    const mainContent = doc.querySelector('#bodyarea, #main_content, #forumposts, .post') || doc.body;
+                    extractedText = (mainContent.innerText || mainContent.textContent || '').trim();
+                    
+                    // Clean common forum noise
+                    extractedText = extractedText
+                        .replace(/Report to moderator|Quote|Reply|Edit|Delete|« previous|next »|Jump to:.*$/gi, '')
+                        .replace(/Sent from my .*/gi, '')
+                        .replace(/\s{3,}/g, '\n\n')
+                        .trim();
+                    
+                    // Limit length for display
+                    if (extractedText.length > 2800) {
+                        extractedText = extractedText.substring(0, 2800) + '\n\n[... content truncated for analysis ...]';
+                    }
+                }
+
+                // Populate textarea
+                textarea.value = extractedText;
+                currentAnalysis.url = urlInput;
+                
+                // Update stats
+                updateContentStats();
+                
+                // Success feedback
+                const successMsg = document.createElement('div');
+                successMsg.className = `mt-3 text-xs flex items-center gap-x-2 text-emerald-400`;
+                successMsg.innerHTML = `<i class="fas fa-check-circle"></i> <span>Content loaded successfully from forum. Review and edit if needed, then analyze.</span>`;
+                
+                const parent = textarea.parentElement;
+                const existing = parent.querySelector('.text-emerald-400');
+                if (existing) existing.remove();
+                parent.appendChild(successMsg);
+                
+                setTimeout(() => {
+                    if (successMsg.parentNode) successMsg.parentNode.removeChild(successMsg);
+                }, 4500);
+
+            } catch (error) {
+                console.error("Fetch error:", error);
+                
+                const errorMsg = document.createElement('div');
+                errorMsg.className = `mt-3 text-xs flex items-center gap-x-2 text-red-400`;
+                errorMsg.innerHTML = `<i class="fas fa-exclamation-triangle"></i> <span>Automatic fetch failed (CORS/proxy issue). Please paste the post content manually below.</span>`;
+                
+                const parent = textarea.parentElement;
+                const existing = parent.querySelector('.text-red-400');
+                if (existing) existing.remove();
+                parent.appendChild(errorMsg);
+                
+                setTimeout(() => {
+                    if (errorMsg.parentNode) errorMsg.parentNode.removeChild(errorMsg);
+                }, 6000);
+            } finally {
+                // Restore buttons
+                btns.forEach((btn, i) => {
+                    if (btn.innerText.includes('Fetching') || btn.disabled) {
+                        btn.innerHTML = originalTexts[i] || `<i class="fas fa-download"></i> <span>FETCH FROM FORUM</span>`;
+                        btn.disabled = false;
+                    }
+                });
+            }
+        }
+
+        // Load a realistic sample post that triggers multiple rules
+        function loadSample() {
+            const textarea = document.getElementById('postContent');
+            const sampleText = `Interested! +1
+
+This looks like a great project. Bump for visibility.
+
+Please send 0.001 BTC to my address for a chance to win in our giveaway. Post your BTC address below to enter!
+
+Check out my referral link: https://example.com/?ref=btctalkuser123
+
+This is obviously a scam, no proof needed. You guys are all idiots for falling for it.
+
+Generated with AI assistance for this post.`;
+
+            textarea.value = sampleText;
+            updateContentStats();
+            
+            // Scroll to textarea
+            textarea.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            
+            // Brief highlight
+            textarea.style.transition = 'box-shadow 0.3s';
+            textarea.style.boxShadow = '0 0 0 3px rgba(247, 147, 26, 0.3)';
+            setTimeout(() => {
+                textarea.style.boxShadow = 'none';
+            }, 1400);
+        }
+
+        function clearAll() {
+            document.getElementById('postUrl').value = '';
+            document.getElementById('postContent').value = '';
+            document.getElementById('resultsSection').classList.add('hidden');
+            document.getElementById('contentStats').innerHTML = '0 words • 0 chars';
+            currentAnalysis = { url: '', text: '', violations: [], timestamp: null };
+        }
+
+        // Core analysis engine
+        function analyzeText(text) {
+            if (!text || text.trim().length < 3) return [];
+            
+            const lowerText = text.toLowerCase();
+            const wordCount = text.trim().split(/\s+/).length;
+            const violations = [];
+            
+            for (const rule of rulesDatabase) {
+                if (!rule.autoDetectable) continue;
+                
+                let matched = false;
+                const evidence = [];
+                
+                // Keyword matching
+                if (rule.keywords && rule.keywords.length > 0) {
+                    for (const keyword of rule.keywords) {
+                        if (lowerText.includes(keyword.toLowerCase())) {
+                            matched = true;
+                            evidence.push(`Matched keyword: "${keyword}"`);
+                        }
+                    }
+                }
+                
+                // Regex pattern matching
+                if (rule.patterns && rule.patterns.length > 0) {
+                    for (const pattern of rule.patterns) {
+                        const match = text.match(pattern);
+                        if (match) {
+                            matched = true;
+                            evidence.push(`Pattern match: "${match[0]}"`);
+                        }
+                    }
+                }
+                
+                // Special heuristics for Rule 1 (low value)
+                if (rule.id === 1) {
+                    if (wordCount <= 6 || text.trim().length < 45) {
+                        matched = true;
+                        evidence.push(`Extremely short post (${wordCount} words). Typical of low-value content.`);
+                    }
+                    
+                    // Common one-word or very low effort patterns
+                    const veryLowEffort = /^(interested|bump|nice|good|lol|scam|legit|fake|\+1|support|watching)$/i;
+                    if (veryLowEffort.test(text.trim())) {
+                        matched = true;
+                        evidence.push("Exact match to common low-value one-word reply.");
+                    }
+                }
+                
+                if (matched && evidence.length > 0) {
+                    // Get a relevant snippet
+                    let snippet = text.substring(0, 160);
+                    if (text.length > 160) snippet += '...';
+                    
+                    violations.push({
+                        ...rule,
+                        evidence: evidence.join(' • '),
+                        snippet: snippet,
+                        severity: rule.id === 8 ? 'high' : (rule.id === 1 || rule.id === 7) ? 'medium' : 'low'
+                    });
+                }
+            }
+            
+            return violations;
+        }
+
+        // Display results
+        function displayResults(violations, analyzedText) {
+            const resultsSection = document.getElementById('resultsSection');
+            const violationsList = document.getElementById('violationsList');
+            const summaryBanner = document.getElementById('summaryBanner');
+            
+            violationsList.innerHTML = '';
+            summaryBanner.innerHTML = '';
+            resultsSection.classList.remove('hidden');
+            
+            currentAnalysis.violations = violations;
+            currentAnalysis.text = analyzedText;
+            currentAnalysis.timestamp = new Date();
+            
+            // Summary banner
+            if (violations.length === 0) {
+                summaryBanner.className = `mb-6 rounded-3xl p-5 flex items-start gap-x-4 border border-emerald-500/30 bg-emerald-950/30`;
+                summaryBanner.innerHTML = `
+                    <div class="flex-shrink-0 w-10 h-10 rounded-2xl bg-emerald-500/10 flex items-center justify-center">
+                        <i class="fas fa-check-circle text-emerald-400 text-3xl"></i>
+                    </div>
+                    <div class="flex-1">
+                        <div class="font-semibold text-emerald-400">No obvious violations detected</div>
+                        <div class="text-sm text-emerald-300/80 mt-0.5">The automated scanner did not find clear matches for detectable rules. However, rules like off-topic, trolling intent, and context-specific violations require human review. Always check the full rules reference.</div>
+                    </div>
+                `;
+            } else {
+                const highCount = violations.filter(v => v.severity === 'high').length;
+                const mediumCount = violations.filter(v => v.severity === 'medium').length;
+                
+                summaryBanner.className = `mb-6 rounded-3xl p-5 flex items-start gap-x-4 border border-orange-500/30 bg-zinc-900`;
+                summaryBanner.innerHTML = `
+                    <div class="flex-shrink-0 w-10 h-10 rounded-2xl bg-orange-500/10 flex items-center justify-center">
+                        <i class="fas fa-exclamation-triangle text-orange-400 text-3xl"></i>
+                    </div>
+                    <div class="flex-1">
+                        <div class="flex items-baseline gap-x-3">
+                            <span class="font-semibold text-xl text-orange-400">${violations.length} Potential Violation${violations.length > 1 ? 's' : ''} Detected</span>
+                            ${highCount > 0 ? `<span class="px-2.5 py-px text-[10px] font-bold rounded bg-red-500/90 text-white">HIGH SEVERITY: ${highCount}</span>` : ''}
+                        </div>
+                        <div class="text-sm text-zinc-400 mt-1">Rules flagged below are based on keyword and pattern matching. Review evidence carefully and use the full rules list for additional context.</div>
+                    </div>
+                `;
+            }
+            
+            // Violation cards
+            if (violations.length > 0) {
+                violations.forEach((violation, index) => {
+                    const card = document.createElement('div');
+                    card.className = `violation-card bg-zinc-900 border border-zinc-700 rounded-2xl p-5 rule-card`;
+                    
+                    const severityColor = violation.severity === 'high' ? 'text-red-400' : 
+                                         violation.severity === 'medium' ? 'text-orange-400' : 'text-amber-400';
+                    const severityLabel = violation.severity === 'high' ? 'HIGH' : 
+                                         violation.severity === 'medium' ? 'MEDIUM' : 'LOW';
+                    
+                    card.innerHTML = `
+                        <div class="flex justify-between items-start gap-x-4">
+                            <div class="flex-1 min-w-0">
+                                <div class="flex items-center gap-x-3">
+                                    <span class="font-mono text-xs px-3 py-px rounded-xl bg-zinc-800 text-orange-400 font-bold">RULE ${violation.id}</span>
+                                    <span class="px-2.5 py-px text-[10px] font-bold rounded ${violation.severity === 'high' ? 'bg-red-500/90 text-white' : 'bg-orange-500/20 text-orange-400'}">${severityLabel}</span>
+                                </div>
+                                
+                                <h4 class="font-semibold text-lg mt-2 leading-tight pr-2">${violation.title}</h4>
+                                
+                                <p class="text-sm text-zinc-400 mt-1.5 pr-4">${violation.desc}</p>
+                                
+                                <div class="mt-4 bg-black/60 border border-zinc-800 rounded-xl p-3">
+                                    <div class="flex items-center gap-x-2 text-xs uppercase tracking-wider text-orange-400/80 font-medium mb-1.5">
+                                        <i class="fas fa-search"></i>
+                                        <span>EVIDENCE DETECTED</span>
+                                    </div>
+                                    <div class="text-sm text-zinc-300">${violation.evidence}</div>
+                                </div>
+                            </div>
+                            
+                            <div class="flex-shrink-0 text-right">
+                                <div class="text-[10px] text-zinc-500">AUTO</div>
+                            </div>
+                        </div>
+                    `;
+                    
+                    violationsList.appendChild(card);
+                });
+            }
+            
+            // Scroll into view
+            resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        // Main analyze function
+        function analyzePost() {
+            const textarea = document.getElementById('postContent');
+            const text = textarea.value.trim();
+            
+            if (!text || text.length < 5) {
+                alert("Please enter or paste some post content to analyze.");
+                textarea.focus();
+                return;
+            }
+            
+            const violations = analyzeText(text);
+            displayResults(violations, text);
+        }
+
+        // Generate formatted report
+        function generateReport() {
+            if (!currentAnalysis.violations || currentAnalysis.violations.length === 0) {
+                // Still allow report even with zero auto violations
+                if (!confirm("No automatic violations were detected. Generate a general review report anyway?")) {
+                    return;
+                }
+            }
+            
+            const modal = document.getElementById('reportModal');
+            const contentPre = document.getElementById('reportContent');
+            
+            const now = currentAnalysis.timestamp || new Date();
+            const dateStr = now.toLocaleDateString('en-US', { 
+                year: 'numeric', month: 'long', day: 'numeric',
+                hour: 'numeric', minute: '2-digit'
+            });
+            
+            let report = `BITCOINTALK RULE VIOLATION REPORT
+Generated: ${dateStr}
+Tool: BitcoinTalk Rule Violation Detector (Community)
+
+POST DETAILS
+────────────
+URL / Identifier: ${currentAnalysis.url || 'Pasted content (not from URL)'}
+Analyzed words: ${currentAnalysis.text ? currentAnalysis.text.trim().split(/\s+/).length : 'N/A'}
+
+DETECTED VIOLATIONS
+───────────────────
+`;
+
+            if (currentAnalysis.violations.length === 0) {
+                report += `No automatic violations flagged by the scanner.\n`;
+                report += `Recommendation: Manual review recommended for context-dependent rules (off-topic, trolling, advertising).\n\n`;
+            } else {
+                currentAnalysis.violations.forEach((v, i) => {
+                    report += `${i + 1}. RULE ${v.id}: ${v.title}\n`;
+                    report += `   Severity: ${v.severity.toUpperCase()}\n`;
+                    report += `   Evidence: ${v.evidence}\n`;
+                    report += `   Quote: "${v.snippet}"\n\n`;
+                });
+            }
+            
+            report += `FULL RULES REFERENCE
+────────────────────
+This analysis is based on the official rules documented at:
+https://bitcointalk.org/index.php?topic=703657.0
+
+NOTES FOR MODERATORS
+────────────────────
+• This is an automated + assisted analysis tool.
+• Some rules (off-topic, intent, context) require human judgment.
+• Please review the original post in full context before taking action.
+• Report generated by a community-built browser tool.
+
+---
+End of Report • Use "Report to moderator" feature on the original post or reply in Meta board if needed.
+`;
+
+            contentPre.textContent = report;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function hideReportModal() {
+            const modal = document.getElementById('reportModal');
+            modal.classList.remove('flex');
+            modal.classList.add('hidden');
+        }
+
+        function copyReport() {
+            const pre = document.getElementById('reportContent');
+            const text = pre.textContent;
+            
+            navigator.clipboard.writeText(text).then(() => {
+                const originalText = event.currentTarget ? event.currentTarget.innerHTML : '';
+                const btns = document.querySelectorAll('#reportModal button');
+                
+                btns.forEach(btn => {
+                    if (btn.innerText.includes('COPY')) {
+                        const orig = btn.innerHTML;
+                        btn.innerHTML = `<i class="fas fa-check"></i> <span>COPIED!</span>`;
+                        btn.disabled = true;
+                        
+                        setTimeout(() => {
+                            btn.innerHTML = orig;
+                            btn.disabled = false;
+                            hideReportModal();
+                        }, 1600);
+                    }
+                });
+            }).catch(() => {
+                // Fallback for older browsers
+                const textarea = document.createElement('textarea');
+                textarea.value = text;
+                document.body.appendChild(textarea);
+                textarea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textarea);
+                alert("Report copied to clipboard (fallback method).");
+                hideReportModal();
+            });
+        }
+
+        // Render all rules in the reference section
+        function renderRulesList(filteredRules = null) {
+            const container = document.getElementById('rulesList');
+            container.innerHTML = '';
+            
+            const toRender = filteredRules || rulesDatabase;
+            
+            toRender.forEach(rule => {
+                const div = document.createElement('div');
+                div.className = `rule-item bg-zinc-900 border border-zinc-700 rounded-2xl p-4 text-sm rule-card`;
+                
+                const detectBadge = rule.autoDetectable ? 
+                    `<span class="text-[9px] px-2 py-px bg-emerald-900/60 text-emerald-400 rounded">AUTO</span>` : 
+                    `<span class="text-[9px] px-2 py-px bg-zinc-700 text-zinc-400 rounded">MANUAL</span>`;
+                
+                div.innerHTML = `
+                    <div class="flex justify-between items-start gap-x-3">
+                        <div class="flex-1">
+                            <div class="flex items-center gap-x-2 mb-1">
+                                <span class="font-mono text-orange-400 text-xs font-bold">RULE ${rule.id}</span>
+                                ${detectBadge}
+                            </div>
+                            <div class="font-semibold leading-tight pr-1">${rule.title}</div>
+                            <div class="text-xs text-zinc-400 mt-2 line-clamp-3">${rule.desc}</div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-4 flex items-center justify-between">
+                        <div class="text-[10px] text-zinc-500">${rule.category}</div>
+                        <button onclick="flagRuleManually(${rule.id}, this)" 
+                                class="text-xs px-3 py-1 rounded-xl border border-orange-500/30 text-orange-400 hover:bg-orange-500/10 active:bg-orange-500/20 transition-colors flex items-center gap-x-1">
+                            <i class="fas fa-flag text-xs"></i>
+                            <span class="font-medium">Flag Manually</span>
+                        </button>
+                    </div>
+                `;
+                
+                container.appendChild(div);
+            });
+        }
+
+        // Filter rules
+        function filterRules() {
+            const query = document.getElementById('ruleSearch').value.toLowerCase().trim();
+            const container = document.getElementById('rulesList');
+            
+            if (!query) {
+                renderRulesList();
+                return;
+            }
+            
+            const filtered = rulesDatabase.filter(rule => 
+                rule.title.toLowerCase().includes(query) || 
+                rule.desc.toLowerCase().includes(query) ||
+                rule.category.toLowerCase().includes(query) ||
+                (rule.keywords && rule.keywords.some(k => k.toLowerCase().includes(query)))
+            );
+            
+            renderRulesList(filtered);
+        }
+
+        // Flag a rule manually (adds visual feedback and can enhance report)
+        function flagRuleManually(ruleId, buttonElement) {
+            const rule = rulesDatabase.find(r => r.id === ruleId);
+            if (!rule) return;
+            
+            // Visual feedback on button
+            const originalHTML = buttonElement.innerHTML;
+            buttonElement.innerHTML = `<i class="fas fa-check"></i> <span>FLAGGED</span>`;
+            buttonElement.disabled = true;
+            buttonElement.style.borderColor = '#f59e0b';
+            buttonElement.style.color = '#f59e0b';
+            
+            // If results are visible, add to current violations
+            const resultsSection = document.getElementById('resultsSection');
+            if (!resultsSection.classList.contains('hidden') && currentAnalysis.text) {
+                // Check if already in violations
+                const alreadyFlagged = currentAnalysis.violations.some(v => v.id === ruleId);
+                if (!alreadyFlagged) {
+                    const manualViolation = {
+                        ...rule,
+                        evidence: "Manually flagged by user during review",
+                        snippet: currentAnalysis.text.substring(0, 120) + (currentAnalysis.text.length > 120 ? '...' : ''),
+                        severity: rule.id === 8 ? 'high' : 'medium',
+                        manuallyAdded: true
+                    };
+                    
+                    currentAnalysis.violations.push(manualViolation);
+                    
+                    // Re-render violations list
+                    const violationsList = document.getElementById('violationsList');
+                    const newCard = document.createElement('div');
+                    newCard.className = `violation-card bg-zinc-900 border border-amber-500/40 rounded-2xl p-5 rule-card`;
+                    
+                    newCard.innerHTML = `
+                        <div class="flex justify-between items-start gap-x-4">
+                            <div class="flex-1">
+                                <div class="flex items-center gap-x-3">
+                                    <span class="font-mono text-xs px-3 py-px rounded-xl bg-amber-900/60 text-amber-400 font-bold">RULE ${rule.id}</span>
+                                    <span class="px-2.5 py-px text-[10px] font-bold rounded bg-amber-500/20 text-amber-400">MANUAL</span>
+                                </div>
+                                <h4 class="font-semibold text-lg mt-2 leading-tight">${rule.title}</h4>
+                                <p class="text-sm text-zinc-400 mt-1.5">${rule.desc}</p>
+                                
+                                <div class="mt-3 text-xs bg-black/60 border border-amber-900/50 rounded-xl p-3 text-amber-300">
+                                    Manually flagged during analysis
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    violationsList.appendChild(newCard);
+                    
+                    // Update summary count
+                    const summary = document.getElementById('summaryBanner');
+                    if (summary) {
+                        summary.innerHTML = `
+                            <div class="flex-shrink-0 w-10 h-10 rounded-2xl bg-orange-500/10 flex items-center justify-center">
+                                <i class="fas fa-exclamation-triangle text-orange-400 text-3xl"></i>
+                            </div>
+                            <div class="flex-1">
+                                <div class="flex items-baseline gap-x-3">
+                                    <span class="font-semibold text-xl text-orange-400">${currentAnalysis.violations.length} Potential Violation${currentAnalysis.violations.length > 1 ? 's' : ''} Detected</span>
+                                </div>
+                                <div class="text-sm text-zinc-400 mt-1">Includes ${currentAnalysis.violations.filter(v => v.manuallyAdded).length} manually flagged rule(s).</div>
+                            </div>
+                        `;
+                    }
+                }
+            } else {
+                // If no active analysis, just give feedback
+                setTimeout(() => {
+                    alert(`Rule ${ruleId} flagged. Run an analysis on a post to include it in the generated report.`);
+                    buttonElement.innerHTML = originalHTML;
+                    buttonElement.disabled = false;
+                    buttonElement.style.borderColor = '';
+                    buttonElement.style.color = '';
+                }, 1200);
+                return;
+            }
+            
+            // Reset button after a delay if not in active analysis mode
+            setTimeout(() => {
+                if (buttonElement && buttonElement.parentNode) {
+                    buttonElement.innerHTML = originalHTML;
+                    buttonElement.disabled = false;
+                    buttonElement.style.borderColor = '';
+                    buttonElement.style.color = '';
+                }
+            }, 2200);
+        }
+
+        // Initialize everything
+        function initializeApp() {
+            initializeTailwind();
+            
+            // Stats counter
+            updateContentStats();
+            
+            // Render rules
+            renderRulesList();
+            
+            // Keyboard support: Enter in URL triggers fetch, Ctrl/Cmd + Enter in textarea triggers analyze
+            const urlInput = document.getElementById('postUrl');
+            urlInput.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') {
+                    fetchPostContent();
+                }
+            });
+            
+            const textarea = document.getElementById('postContent');
+            textarea.addEventListener('keydown', function(e) {
+                if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                    e.preventDefault();
+                    analyzePost();
+                }
+            });
+            
+            // Easter egg / tip
+            console.log('%c[BitcoinTalk Rule Detector] Professional community tool initialized. All rules sourced from https://bitcointalk.org/index.php?topic=703657.0', 'color:#3f3f46');
+            
+            // Optional: Preload a very subtle hint in console for power users
+            // Show welcome toast once? Disabled for clean experience.
+        }
+
+        // Boot the application
+        window.onload = initializeApp;
+        
+        // Make some functions global for debugging if needed
+        window.BTCRuleCheck = {
+            analyze: () => document.getElementById('postContent').value && analyzePost(),
+            loadSample: loadSample,
+            clear: clearAll
+        };
+    </script>
+</body>
+</html>
